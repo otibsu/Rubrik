@@ -1,3 +1,30 @@
+# Hasil pengujian RubikPro 3D 1.1.0
+
+Pemeriksaan dilakukan pada 13 Desember 2026. Bagian di bawah mencatat pemeriksaan versi 1.1.0. Hasil untuk versi sebelumnya tetap tersedia di akhir.
+
+## Pemeriksaan otomatis versi 1.1.0
+
+| Pengujian | Hasil |
+| --- | --- |
+| `tests/friendly.mjs` | 18 variasi petunjuk arah, 16 urutan latihan dengan dua putaran 90° pada langkah 180°, 50 acakan untuk input per sisi, dan pemeriksaan preferensi lama lulus. Pemilihan dan pembatalan suara diuji dengan objek tiruan. |
+| `tests/solver.mjs 125` | 125 dari 125 kondisi acak valid selesai. Pemeriksaan 1.500 putaran, pembatalan, pengulangan dan penolakan 10 input tidak valid lulus. |
+| `tests/features.mjs` | Target 16 pelajaran, editor, warna HSV sintetis, timer, statistik, penyimpanan, gestur sintetis, antrean, geometri Three.js dan respons penolakan kamera lulus. |
+| `tests/offline.mjs` | Model cache offline mencakup 54 aset dan halaman awal di subfolder. |
+
+## Penggunaan interaktif versi 1.1.0
+
+- Membuka beranda tema terang dan gelap. Memeriksa tampilan desktop dan pratinjau berukuran 320×568, 360×760, 390×844 dan 844×390. Setelah koreksi tampilan sempit, lebar isi halaman belajar, permainan dan editor sama dengan lebar yang tersedia di bingkai 320 piksel.
+- Memilih arah yang salah, mencoba lagi, menyelesaikan bab, mencoba contoh di tengah latihan, kembali ke langkah sebelumnya, dan melanjutkan dari beranda. Dua gerakan F berturut-turut di bab 4 menghasilkan satu langkah F2 yang sah.
+- Mengacak, meminta petunjuk, mencoba satu gerakan, membuka panduan, mencoba maju dan mundur, serta menjalankan pemutaran otomatis. Solusi editor yang diperiksa mencapai 100% dalam 18 langkah.
+- Menghapus satu warna, menerima pemberitahuan kotak kosong, beralih ke sisi lain, kembali ke sisi yang belum lengkap, mengurungkan perubahan dan mengganti cara pengisian ke jaring 2D dan Rubik 3D.
+- Memeriksa pemberitahuan pembaruan dan progres setelah muat ulang. Pada satu pemeriksaan perlu memuat ulang halaman setelah memilih Perbarui.
+
+## Batas pengujian versi 1.1.0
+
+Ukuran HP menggunakan bingkai peramban desktop. Pengujian langsung bersama anak, kamera fisik, sentuhan pada Android dan iOS, kualitas narasi asli, performa WebGL pada GPU ponsel, pemasangan PWA di gawai dan penggunaan dengan jaringan diputus secara fisik belum dilakukan. Pengujian tidak mencakup semua kombinasi tombol.
+
+---
+
 # Hasil pengujian RubikPro 3D 1.0.0
 
 Tanggal pemeriksaan 13 Desember 2026 WIB. Pengujian logika menggunakan Node.js 24.24.0. Pemeriksaan antarmuka menggunakan Chromium dan server statis lokal.

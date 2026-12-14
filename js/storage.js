@@ -12,7 +12,7 @@ export function initial() {
   return {
     version: 1,
     settings: {
-      theme: 'dark',
+      theme: 'light',
       symbols: false,
       quality: 'auto',
       motion: !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
@@ -21,7 +21,7 @@ export function initial() {
       vibrate: false,
       speed: 1,
       inspection: false,
-      level: 1,
+      level: 0,
     },
     lessons: [],
     challenges: [],

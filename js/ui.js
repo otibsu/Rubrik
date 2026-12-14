@@ -118,29 +118,28 @@ export const toggle = (k, text, checked) =>
   `<label class="switchrow">${text}<input type="checkbox" data-pref="${k}" ${checked ? 'checked' : ''}></label>`;
 export const routeList = [
   ['beranda', 'Beranda', 'House'],
-  ['solver', 'Solver', 'ScanLine'],
-  ['simulasi', 'Simulasi', 'Box'],
   ['belajar', 'Belajar', 'BookOpen'],
+  ['simulasi', 'Main Bebas', 'Gamepad2'],
+  ['solver', 'Bantu Susun', 'ScanLine'],
   ['tantangan', 'Tantangan', 'Trophy'],
   ['timer', 'Timer', 'Timer'],
   ['statistik', 'Statistik', 'ChartColumn'],
+  ['pengaturan', 'Pengaturan', 'Settings'],
 ];
 export function navigation(route) {
-  $('#header').innerHTML =
-    `<div class="bar wrap"><a href="#beranda" class="brand"><img src="./assets/icons/mark.svg" alt=""><span>RubikPro <b>3D</b></span></a>
-    <nav class="links" aria-label="Utama">${routeList.map(([r, t]) => `<a href="#${r}" class="hlink ${route === r ? 'active' : ''}" ${r === route ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
-    <div class="tools">${icon('theme', prefs.theme === 'dark' ? 'Sun' : 'Moon', 'Ganti tema')}<span class="sep"></span><a class="icon" aria-label="Pengaturan" title="Pengaturan" href="#pengaturan">${ico('Settings', 21)}</a><div class="mobile">${icon('menu', 'Menu', 'Menu')}</div></div></div>`;
-  $('#bottom').innerHTML =
-    routeList
-      .slice(0, 4)
-      .map(
-        ([r, t, ic]) => `<a href="#${r}" class="${route === r ? 'active' : ''}">${ico(ic, 21)}${t}</a>`,
-      )
-      .join('') + `<button data-act="menu">${ico('Menu')}Lainnya</button>`;
+  document.body.dataset.route = route;
+  const start = route === 'beranda';
+  $('#header').innerHTML = `<div class="bar wrap">
+   ${start ? '<a href="#beranda" class="brand"><img src="./assets/icons/mark.svg" alt=""><span>RubikPro <b>3D</b></span></a>' : link('beranda', 'Beranda', 'House', 'return-home')}
+   <div class="tools">
+   ${icon('sound', prefs.sound ? 'Volume2' : 'VolumeX', prefs.sound ? 'Matikan suara' : 'Nyalakan suara')}
+   ${icon('theme', prefs.theme === 'dark' ? 'Sun' : 'Moon', prefs.theme === 'dark' ? 'Tema terang' : 'Tema gelap')}
+   <button class="btn menuBtn" data-act="menu" aria-label="Menu" aria-haspopup="dialog">${ico('Menu')}<span>Menu</span></button>
+   </div></div>`;
 }
 export function showMenu() {
   modal(
     'Menu',
-    `<div class="col tight">${[...routeList, ['pengaturan', 'Pengaturan', 'Settings']].map(([r, t, ic]) => link(r, t, ic)).join('')}</div>`,
+    `<nav class="menuGrid" aria-label="Semua kegiatan">${routeList.map(([r, t, ic]) => link(r, t, ic, document.body.dataset.route === r ? 'on' : '')).join('')}</nav>`,
   );
 }

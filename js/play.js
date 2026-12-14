@@ -1,4 +1,5 @@
-import { Timeline, apply, SOLVED, solved, inverse, parse, instruction } from './cube-engine.js';
+import { moveHint } from './simple.js';
+import { Timeline, apply, SOLVED, solved, inverse, parse } from './cube-engine.js';
 import { data, prefs, save, record } from './storage.js';
 import { solve, randomState, warmup } from './cube-solver.js';
 import { guide } from './guide.js';
@@ -33,6 +34,7 @@ export function page(app) {
     scrambleMoves = last?.scramble || [],
     turns = last?.turns || 0,
     player,
+    hintMove,
     busy = false,
     algorithm = null,
     version = 0;
@@ -57,6 +59,18 @@ export function page(app) {
     $('#undo').disabled = t.cursor === 0;
     $('#redo').disabled = t.cursor >= t.moves.length;
     $('#repeatGame').disabled = !scrambleMoves.length;
+    const atRest = solved(t.state);
+    $('#hint').hidden = $('#showSolution').hidden = atRest;
+    $('#playAssist').hidden = atRest && !t.cursor;
+    $('#undo').hidden = !t.cursor;
+    $('#playTip').hidden = !!hintMove || (finished && !!$('#feedback').textContent);
+    $('#playTip').innerHTML = atRest
+      ? '<h2>Yuk, acak Rubik!</h2><p>Lalu coba susun kembali warnanya.</p>'
+      : '<h2>Satukan warnanya</h2><p>Geser kotak sampai tiap sisi punya satu warna.</p>';
+    $('#tipMove').innerHTML = hintMove
+      ? moveHint(hintMove, t.state) + btn('applyHint', 'Coba gerakan ini', 'Play', 'full')
+      : '';
+
     $('#history').innerHTML = t.cursor
       ? tokens(t.moves.slice(Math.max(0, t.cursor - 120), t.cursor))
       : '<small>Belum ada gerakan.</small>';
@@ -75,28 +89,37 @@ export function page(app) {
   }
   function render() {
     player = null;
+    hintMove = null;
     workspace(
-      'Simulasi 3D',
-      `<div class="between"><label for="level">Tingkat acakan</label><select id="level">${opt(
+      'Main Bebas',
+      `<div id="playTip" class="playTip"><h2>Yuk, acak Rubik!</h2><p>Geser satu baris sampai warnanya cocok.</p></div>
+      <div id="feedback" role="status"></div><div id="tipMove"></div>
+      ${btn('shuffle', 'Acak Rubik', 'Shuffle', 'primary full')}
+      <div id="playAssist" class="grid2 tight">${btn('undo', 'Urungkan', 'Undo2', '', 'id="undo"')}${btn('hint', 'Petunjuk', 'Lightbulb', '', 'id="hint"')}</div>
+      ${btn('solve', 'Tunjukkan solusi', 'Sparkles', 'helpBtn full', 'id="showSolution"')}
+      <details class="fold"><summary>Pilihan bermain</summary>
+      <div class="col"><div class="between"><label for="level">Tingkat</label><select id="level">${opt(
         levels.map((x, i) => [i, x + [' · 3–5', ' · 6–10', ' · 11–15', ' · 16–25', ' · acak penuh'][i]]),
         prefs.level,
       )}</select></div>
-     <div class="row">${btn('shuffle', 'Acak Rubik', 'Shuffle', 'primary grow')}${icon('retry', 'Repeat', 'Ulangi acakan', 'id="repeatGame"')}${icon('reset', 'RotateCcw', 'Reset kubus')}</div>
-     <div id="feedback" role="status"></div>
-     <div class="between"><h2>Gerakan</h2><div class="inline">${icon('undo', 'Undo2', 'Urungkan', 'id="undo"')}${icon('redo', 'Redo2', 'Ulangi gerakan', 'id="redo"')}</div></div>
-     ${keyboard()}
-     <details><summary>Notasi lanjutan</summary>${keyboard(true)}</details>
-     <div class="between"><label for="alg">Rangkaian gerakan</label>${speed()}</div>
-     <div class="inline"><input id="alg" class="grow" autocomplete="off" spellcheck="false" placeholder="R U R' U'" maxlength="1200">${icon('run', 'Play', 'Jalankan rangkaian', 'id="run"')}${icon('replay', 'Repeat', 'Ulangi rangkaian')}</div>
-     <div id="algorithm" class="history"></div>
-     <div class="grid2 tight">${btn('hint', 'Petunjuk', 'Lightbulb')}${btn('solve', 'Lihat solusi', 'ScanLine')}</div>
-     <div class="between">${btn('save', 'Simpan', 'Save', 'ghost')}<small>Tersimpan otomatis</small></div>`,
-      btn('info', 'Cara bermain', 'CircleHelp', '', 'aria-label="Cara bermain"'),
+      <div class="grid2 tight">${btn('retry', 'Ulangi acakan', 'Repeat', '', 'id="repeatGame"')}${btn('reset', 'Susun ulang', 'RotateCcw')}</div>
+      <div class="grid2 tight">${btn('redo', 'Ulangi gerak', 'Redo2', '', 'id="redo"')}${btn('save', 'Simpan', 'Save')}</div>
+      <small>Posisi bermain tersimpan otomatis di perangkat ini.</small>
+      </div></details>
+      <details class="fold"><summary>Tombol notasi dan algoritma</summary><div class="col">
+      ${keyboard()}
+      <details><summary>Notasi lanjutan</summary>${keyboard(true)}</details>
+      <div class="between"><label for="alg">Rangkaian gerakan</label>${speed()}</div>
+      <div class="inline"><input id="alg" class="grow" autocomplete="off" spellcheck="false" placeholder="R U R' U'" maxlength="1200">${icon('run', 'Play', 'Jalankan rangkaian', 'id="run"')}${icon('replay', 'Repeat', 'Ulangi rangkaian')}</div>
+      <div id="algorithm" class="history"></div></div></details>
+      <details class="fold"><summary>Riwayat gerakan</summary>
+      <div class="col"><span class="badge" id="runState"></span><div id="history" class="history"></div><small id="mixInfo"></small></div></details>`,
+      btn('info', 'Cara main', 'CircleHelp', '', 'aria-label="Cara main"'),
       '0 langkah',
+      'Geser kotak untuk memutar',
     );
-    $('#extra').innerHTML =
-      `<section class="panel col"><div class="between"><h3>Riwayat gerakan</h3><span class="badge" id="runState"></span></div><div id="history" class="history"></div><small id="mixInfo"></small>
-     <div id="flat" ${view.webgl ? 'hidden' : ''}></div></section>`;
+    $('#extra').innerHTML = `<div id="flat" ${view.webgl ? 'hidden' : ''}></div>`;
+
     view.mount($('#viewport'), 'play', prefs);
     view.onTurn = turn;
     $('#alg').addEventListener('keydown', (e) => {
@@ -106,7 +129,7 @@ export function page(app) {
       }
     });
     sync();
-    if (last && version === 0 && active) feedback('Posisi terakhir dimuat. Lanjutkan dari sini.');
+    if (last && version === 0 && active) $('#playTip h2').textContent = 'Lanjutkan permainanmu';
   }
   function reset(state = SOLVED, moves = [], baseMoves = []) {
     version++;
@@ -114,6 +137,7 @@ export function page(app) {
     queue.cancel();
     algorithm = null;
     view.guide();
+    hintMove = null;
     t = new Timeline(state, baseMoves);
     scrambleMoves = moves;
     active = !solved(t.state);
@@ -162,6 +186,7 @@ export function page(app) {
           ? t.moves[t.cursor]
           : m;
       if (!next) return;
+      hintMove = null;
       if (undo || redo || auto) help = true;
       view.guide();
       feedback('');
@@ -270,15 +295,17 @@ export function page(app) {
       data.hints++;
       saveGame();
       if (hint) {
-        view.guide(moves[0]);
-        feedback(moves[0] + ' · ' + instruction(moves[0]));
+        hintMove = moves[0];
+        view.reset();
+        view.guide(hintMove);
+        feedback('');
         sync();
         return;
       }
       player = guide(app, {
         start: t.state,
         moves,
-        back: 'Ke simulasi',
+        back: 'Main Bebas',
         onEnd: () => {
           for (const m of moves) t.push(m);
           turns += moves.length;
@@ -313,6 +340,7 @@ export function page(app) {
   return {
     action(a, b) {
       if (player && a !== 'info') return player.action(a, b);
+      if (a === 'applyHint' && hintMove && !queue.busy) return turn(hintMove);
       if (a === 'turn') turn(b.dataset.move);
       if (['undo', 'redo'].includes(a)) turn(a);
       if (a === 'run' || a === 'replay') return run(a === 'replay');
@@ -327,11 +355,11 @@ export function page(app) {
       if (a === 'info')
         modal(
           'Cara bermain',
-          `<ul><li>Geser pada kubus untuk memutar satu lapisan. Geser latar untuk mengubah sudut pandang. Gunakan dua jari untuk memutar kamera dan mencubit untuk zoom.</li>
+          `<ol><li>Tekan <b>Acak Rubik</b> untuk memulai.</li><li>Geser satu kotak ke kiri, kanan, atas, atau bawah. Geser di luar Rubik untuk melihat sisi lain.</li><li>Kalau bingung, tekan <b>Petunjuk</b>. Kamu bisa mencoba satu gerakan atau melihat solusi lengkap.</li></ol><details><summary>Untuk pemain lanjutan</summary><ul>
       <li>Gunakan tombol R, L, U, D, F, B atau keyboard. Tahan Shift untuk gerakan berlawanan. Angka 2 berarti setengah putaran.</li>
       <li>M, E, S memutar lapisan tengah. x, y, z memutar kubus. Rw atau r memutar dua lapisan kanan.</li>
       <li>Jumlah gerakan acak tidak selalu mencerminkan kesulitan atau panjang solusi terpendek. Mode Ahli memilih kondisi acak yang valid.</li>
-      <li>Untuk hasil mandiri, mulai dengan Acak Rubik. Urungkan, rangkaian otomatis, petunjuk, dan solusi dihitung sebagai bantuan. Tombol ulang mengembalikan acakan awal.</li></ul>`,
+      <li>Untuk hasil mandiri, mulai dengan Acak Rubik. Urungkan, rangkaian otomatis, petunjuk, dan solusi dihitung sebagai bantuan. Tombol ulang mengembalikan acakan awal.</li></ul></details>`,
         );
     },
     change(el) {

@@ -1,3 +1,4 @@
+import { order, firstOpen, missing, stepTemplate, updateStep } from './face-steps.js';
 import {
   BLANK,
   FACES,
@@ -20,7 +21,6 @@ import {
   btn,
   icon,
   workspace,
-  split,
   net,
   faceGrid,
   feedback,
@@ -33,12 +33,13 @@ export function page(app) {
   const { view } = app;
   let state = data.editor || BLANK,
     color = 'U',
-    mode = 'net',
+    mode = 'step',
     cam,
     player,
     history = [],
     marks = [],
     focus = 'F',
+    displayedFace = null,
     serial = 0;
   warmup();
   function paletteHTML(allowErase = true) {
@@ -57,6 +58,18 @@ export function page(app) {
     save();
     $('#status').textContent = 54 - state.split('.').length + 1 + ' / 54 bidang';
     if (cam) return;
+    if (mode === 'step') {
+      if (displayedFace !== focus) {
+        displayedFace = focus;
+        view.yaw = ({ F: 0, R: Math.PI / 2, B: Math.PI, L: -Math.PI / 2 }[focus] ?? 0) + 0.31;
+        view.pitch = { U: 1.33, D: -1.33 }[focus] ?? 0.26;
+        view.updateCamera();
+      }
+      updateStep($, state, focus, color, marks);
+      $('#eraser').classList.toggle('on', color === '.');
+      $('#undoPaint').disabled = !history.length;
+      return;
+    }
     $('#palette').innerHTML = paletteHTML();
     $('#selection').textContent = color === '.' ? 'Penghapus' : 'Warna ' + names[color];
     $('#eraser').classList.toggle('on', color === '.');
@@ -91,48 +104,57 @@ export function page(app) {
     cam = null;
     player = null;
     marks = [];
+    if (mode === 'step') {
+      displayedFace = null;
+      focus = firstOpen(state) || 'F';
+      color = focus;
+    }
+    const method = `<div class="between method"><label for="method">Cara isi</label><select id="method">${opt(
+      [
+        ['step', 'Per sisi'],
+        ['camera', 'Kamera'],
+        ['net', 'Jaring 2D'],
+        ['three', 'Rubik 3D'],
+      ],
+      mode,
+    )}</select></div>`;
+    const more = `<details class="fold"><summary>Pilihan lain</summary><div class="grid2 tight">${btn('sample', 'Coba contoh', 'Shuffle') + btn('clear', 'Kosongkan', 'Eraser') + btn('check', 'Cek warna', 'CircleCheck') + (data.saved ? btn('fromGame', 'Dari permainan', 'Gamepad2') : '')}</div></details>`;
     workspace(
-      'Selesaikan Rubik',
-      `
-      ${split(
-        [
-          ['net', 'Jaring 2D', 'Grid3X3'],
-          ['three', 'Kubus 3D', 'Box'],
-          ['camera', 'Kamera', 'Camera'],
-        ],
-        mode,
-      )}
-      <div id="feedback" role="status"></div>
+      'Bantu Susun',
+      `<div id="feedback" role="status"></div>
       ${
         mode === 'camera'
           ? '<div id="scanner"></div>'
-          : `
-        <div class="between"><b id="selection"></b><div class="inline tight">${icon('undoPaint', 'Undo2', 'Urungkan warna', 'id="undoPaint"')}${icon('erase', 'Eraser', 'Hapus warna', 'id="eraser"')}</div></div>
-        <div id="palette"></div>
-        <div id="net" aria-label="Jaring enam sisi" ${mode === 'net' ? '' : 'hidden'}></div>
-        <div class="note" ${mode === 'three' ? '' : 'hidden'}>Pilih warna, lalu ketuk kotak pada kubus. Geser untuk melihat sisi lain.</div>
-        <details id="single"><summary>Perbesar satu sisi</summary><div class="col"><select aria-label="Perbesar sisi" id="faceFocus">${opt(
-          [...FACES].map((f) => [f, labels[f] + ' · ' + names[f]]),
-          focus,
-        )}</select>
-        <div id="enlarged" style="width:min(100%,215px);margin:auto"></div><small id="topRef"></small></div></details>
-        <div class="grid2 tight">${btn('check', 'Validasi', 'CircleCheck')}${btn('solve', 'Cari solusi', 'Sparkles', 'primary', 'id="solve"')}</div>
-        <div class="row tight">${btn('sample', 'Coba contoh', 'Shuffle', 'ghost')}${btn('clear', 'Kosongkan', 'Eraser', 'ghost')}
-        ${data.saved ? btn('fromGame', 'Dari simulasi', 'Box', 'ghost') : ''}</div>`
+          : mode === 'step'
+            ? stepTemplate() + more
+            : `
+       <div class="between"><b id="selection"></b><div class="inline tight">${icon('undoPaint', 'Undo2', 'Urungkan warna', 'id="undoPaint"')}${icon('erase', 'Eraser', 'Hapus warna', 'id="eraser"')}</div></div>
+       <div id="palette"></div>
+       <div id="net" aria-label="Jaring enam sisi" ${mode === 'net' ? '' : 'hidden'}></div>
+       <div class="note" ${mode === 'three' ? '' : 'hidden'}>Pilih warna, lalu ketuk kotak pada Rubik. Geser untuk melihat sisi lain.</div>
+       <details id="single"><summary>Perbesar satu sisi</summary><div class="col"><select aria-label="Perbesar sisi" id="faceFocus">${opt(
+         [...FACES].map((f) => [f, labels[f] + ' · ' + names[f]]),
+         focus,
+       )}</select>
+       <div id="enlarged" style="width:min(100%,215px);margin:auto"></div><small id="topRef"></small></div></details>
+       ${btn('solve', 'Cari solusi', 'Sparkles', 'primary', 'id="solve"')}${more}`
       }`,
-      btn('how', 'Cara mengisi', 'CircleHelp', '', 'aria-label="Cara mengisi"'),
-      'Input warna',
-      'Ketuk untuk mewarnai · Geser untuk melihat',
+      `<div class="inline tight">${method}${icon('how', 'CircleHelp', 'Cara mengisi')}</div>`,
+      'Warna Rubik',
+      mode === 'step' ? 'Lihat hasil warnamu di sini' : 'Ketuk untuk mewarnai · Geser untuk melihat',
     );
-    view.mount($('#viewport'), mode === 'camera' ? 'guide' : 'edit', prefs);
+    $('.work').classList.toggle('byFace', mode === 'step' || mode === 'camera');
+
+    view.mount($('#viewport'), ['camera', 'step'].includes(mode) ? 'guide' : 'edit', prefs);
     view.onPaint = applyPaint;
-    $('#extra').innerHTML =
-      `<div class="note col tight">${orientation(SOLVED)}<span>Pertahankan posisi pusat ini saat mengisi warna. U di atas, F di depan.</span></div>`;
+    if (!['step', 'camera'].includes(mode))
+      $('#extra').innerHTML =
+        `<div class="note col tight">${orientation(SOLVED)}<span>Pertahankan posisi pusat ini saat mengisi warna. U di atas, F di depan.</span></div>`;
     if (mode === 'camera') {
       if (color === '.') color = 'U';
       cam = scanner(app, {
         paletteHTML,
-        manual: () => editor('net'),
+        manual: () => editor('step'),
         commit: (f, v) => {
           const i = FACES.indexOf(f) * 9;
           commit(state.slice(0, i) + v + state.slice(i + 9));
@@ -146,6 +168,8 @@ export function page(app) {
   async function check(solveIt) {
     const check = validate(state);
     marks = check.indices;
+    if (mode === 'step' && marks.length && !marks.some((i) => FACES[Math.floor(i / 9)] === focus))
+      focus = FACES[Math.floor(marks[0] / 9)];
     update();
     if (!check.ok) {
       feedback(check.message, 'error');
@@ -172,6 +196,9 @@ export function page(app) {
       const started = performance.now();
       data.games++;
       save();
+      $('.work').classList.remove('byFace');
+      $('.method').hidden = true;
+      view.resize();
       player = guide(app, {
         start: state,
         moves,
@@ -190,14 +217,27 @@ export function page(app) {
   return {
     action(a, b) {
       if (player && a !== 'how') return player.action(a, b);
+      if (a === 'previousFace' || a === 'nextFace') {
+        if (a === 'nextFace' && missing(state, focus)) {
+          const n = missing(state, focus);
+          return feedback('Isi ' + n + ' kotak kosong lagi di sisi ini, ya.');
+        }
+        focus =
+          (a === 'previousFace' ? order[order.indexOf(focus) - 1] : firstOpen(state, focus)) || 'F';
+        color = focus;
+        feedback('');
+        update();
+        $('#faceTitle').scrollIntoView({ block: 'nearest' });
+        return;
+      }
       if (a === 'how')
         return modal(
           'Cara mengisi warna',
           `<ol>
       <li>Hadapkan pusat hijau ke depan dengan putih di atas. Pusat kanan harus merah.</li>
       <li>Pilih warna, lalu isi kotak sesuai Rubik fisik. Pusat dikunci. Angka di bawah warna menunjukkan jumlah kotak terisi.</li>
-      <li>F, R, B, L berarti depan, kanan, belakang, kiri. Putar tiap sisi menghadapmu sambil menjaga putih di atas.</li>
-      <li>Untuk U, letakkan biru di tepi atas. Untuk D, letakkan hijau di tepi atas. Gunakan Perbesar satu sisi jika kotak sulit diketuk.</li>
+      <li>Selesai mengisi satu sisi? Ketuk Sisi berikutnya. Putar seluruh Rubik, bukan hanya satu baris.</li>
+      <li>Untuk pusat putih, letakkan biru di atas. Untuk pusat kuning, letakkan hijau di atas.</li>
       <li>Tekan Cari solusi. Gunakan tombol langkah atau pilih Otomatis untuk menjalankan panduan.</li></ol>`,
         );
       if (['net', 'three', 'camera'].includes(a)) return editor(a);
@@ -218,7 +258,11 @@ export function page(app) {
         return;
       }
       if (a === 'paint') applyPaint(Number(b.dataset.idx));
-      if (a === 'sample') commit(apply(SOLVED, "R U R' U' F2 D L2"));
+      if (a === 'sample') {
+        commit(apply(SOLVED, "R U R' U' F2 D L2"));
+        feedback('Contoh siap. Tekan Cari solusi untuk melihat gerakannya.', 'success');
+        $('#solve')?.scrollIntoView({ block: 'nearest' });
+      }
       if (a === 'fromGame') {
         const s = data.saved,
           raw = new Timeline(s.start, s.moves, s.cursor).state;
@@ -237,7 +281,11 @@ export function page(app) {
           }
         }
       }
-      if (a === 'clear') commit(BLANK);
+      if (a === 'clear') {
+        if (mode === 'step') focus = color = 'F';
+        commit(BLANK);
+        update();
+      }
       if (a === 'undoPaint' && history.length) {
         state = history.pop();
         serial++;
@@ -249,9 +297,12 @@ export function page(app) {
     },
     change(el) {
       if (player) player.change(el);
+      else if (el.id === 'method') editor(el.value);
       else if (cam) cam.change(el);
       else if (el.id === 'faceFocus') {
         focus = el.value;
+        if (mode === 'step') color = focus;
+        feedback('');
         update();
       }
     },

@@ -1,3 +1,4 @@
+import { choices, cue, moveHint, turnKeys, progressOf } from './simple.js';
 import { lessons } from './lessons.js';
 import {
   main,
@@ -24,7 +25,6 @@ import {
   slots,
   centers,
   FACES,
-  instruction,
 } from './cube-engine.js';
 import { guide } from './guide.js';
 import { sound } from './audio.js';
@@ -79,7 +79,7 @@ export function page(app, arg) {
       ) +
         `<div class="col">
      <div class="panel col"><div class="between"><h2>Progres belajar</h2><b>${data.lessons.length} / 16 bab</b></div><progress value="${data.lessons.length}" max="16"></progress></div>
-     <h2>Dasar dan lapis demi lapis</h2>${list(0, 11)}<h2>Teknik lanjutan · CFOP</h2>${list(11, 16)}</div>`,
+     <h2>Kenalan dengan Rubik</h2>${list(0, 3)}<details class="fold" ${next >= 3 && next < 11 ? 'open' : ''}><summary>Susun lapis demi lapis · Bab 4–11</summary>${list(3, 11)}</details><details class="fold" ${next >= 11 ? 'open' : ''}><summary>Teknik lanjutan · Bab 12–16</summary>${list(11, 16)}</details></div>`,
     );
     return {};
   }
@@ -87,22 +87,25 @@ export function page(app, arg) {
     start = apply(SOLVED, lesson.setup),
     moves = parse(lesson.alg);
   let t, demo, done;
-  function render() {
+  const free = idx === 10;
+  function render(keep = false) {
     queue.cancel();
     demo = null;
-    t = new Timeline(start);
+    if (!keep) t = new Timeline(start);
     done = false;
     workspace(
-      lesson.title,
-      `<div class="between"><b>Bab ${idx + 1} dari 16</b><span class="badge">${idx < 11 ? 'Dasar' : 'Lanjutan'}</span></div>
-      <p>${lesson.intro}</p><b>${lesson.task}</b>${orientation(start)}
-      <div class="grid2 tight">${btn('demo', 'Lihat contoh', 'Play', 'primary')}${btn('restart', 'Ulangi latihan', 'RotateCcw')}</div>
-      <div id="feedback"></div><div id="progress"></div>
-      ${keyboard()}<div class="between">${btn('undo', 'Urungkan', 'Undo2')}${speed()}</div>
-      <details><summary>Petunjuk praktik</summary><ul>${lesson.notes.map((x) => '<li>' + x + '</li>').join('')}</ul>${idx === 10 ? tokens(moves) : ''}</details>
-      <div id="nextLesson"></div>`,
+      ['Putaran pertama', 'Cocokkan warna'][idx] || lesson.title,
+      `<div id="progress" aria-live="polite"></div>
+      <div id="feedback" role="status"></div>
+      <div id="answers"></div>
+      <div id="nextLesson"></div>
+      <div class="grid2 tight" id="learnTools">${btn('demo', 'Lihat contoh', 'CirclePlay')}${btn('undo', 'Urungkan', 'Undo2', '', 'id="undo"')}</div>
+      <details class="fold"><summary>Pelajari bab ini</summary><div class="col"><b>${lesson.title}</b><p>${lesson.intro}</p><p>${lesson.task}</p>${orientation(start)}<ul>${lesson.notes.map((x) => '<li>' + x + '</li>').join('')}</ul>${tokens(moves)}</div></details>
+      ${turnKeys(keyboard())}
+      <div class="between">${btn('restart', 'Ulangi', 'Repeat', 'ghost')}<label class="inline small">Kecepatan ${speed()}</label></div>`,
       link('belajar', 'Semua bab', 'List'),
-      'Praktik',
+      'Bab ' + (idx + 1),
+      free ? 'Geser kotak untuk memutar' : 'Geser Rubik atau pilih tombol arah',
     );
     view.mount($('#viewport'), 'play', prefs);
     view.onTurn = turn;
@@ -110,61 +113,86 @@ export function page(app, arg) {
   }
   function update() {
     view.set(t.state);
-    const hit = t.moves.slice(0, t.cursor).every((m, i) => m === moves[i]);
-    done = lesson.goal === 'sequence' ? hit && t.cursor === moves.length : target(t.state, lesson.goal);
-    $('#status').textContent = done ? 'Berhasil' : t.cursor + ' gerakan';
-    $('#progress').innerHTML =
-      idx === 10 ? tokens(t.moves.slice(0, t.cursor)) : tokens(moves, hit ? t.cursor : -1);
+    const progress = progressOf(moves, t.moves.slice(0, t.cursor));
+    done =
+      lesson.goal === 'sequence'
+        ? progress.aligned && progress.index === moves.length
+        : target(t.state, lesson.goal);
+    const next = progress.aligned && !free && !done ? progress.next : null;
+    $('#status').textContent = done
+      ? 'Berhasil'
+      : 'Bab ' +
+        (idx + 1) +
+        (next
+          ? ' · Langkah ' + (progress.index + 1) + '/' + moves.length
+          : ' · ' + t.cursor + ' gerakan');
+    $('#progress').innerHTML = next
+      ? moveHint(next, t.state, idx >= 2) +
+        (moves.length > 1
+          ? `<progress aria-label="Langkah selesai" max="${moves.length}" value="${progress.index}"></progress>`
+          : '')
+      : '';
+    $('#answers').innerHTML = next ? choices(next) : '';
     $('#nextLesson').innerHTML = '';
-    document.querySelectorAll('.tiles button').forEach((button) => {
-      button.disabled = done;
-    });
-    $('[data-act=undo]').disabled = !t.cursor || done;
+    document.querySelectorAll('.tiles button').forEach((button) => (button.disabled = done));
+    $('#undo').hidden = !t.cursor || done;
+    $('#learnTools').hidden = done;
+    $('#viewHint').textContent = done
+      ? 'Bagus sekali!'
+      : next
+        ? 'Geser Rubik atau pilih tombol arah'
+        : 'Geser kotak untuk memutar';
+    view.guide(next);
+    feedback(next && progress.partial ? 'Sekali lagi ke arah yang sama.' : '');
     if (done) {
       const award = !data.lessons.includes(idx);
       if (award) data.lessons.push(idx);
       activeDay();
       save();
       sound(award ? 'level' : 'win');
-      feedback('Target tercapai!' + (award ? ' Kamu mendapat 35 XP.' : ''), 'success');
+      $('#progress').innerHTML =
+        `<div class="reward"><img src="./assets/icons/star.webp" alt=""><div><h2>Kamu berhasil!</h2><p>Bab ${idx + 1} selesai${award ? ' · +35 XP' : ''}</p></div></div>`;
       $('#nextLesson').innerHTML = link(
         idx === 15 ? 'belajar' : 'belajar/' + (idx + 2),
         idx === 15 ? 'Lihat progres' : 'Bab berikutnya',
         'BookOpen',
         'primary full',
       );
-      view.guide();
       $('.stage').classList.add('win');
-    } else {
-      const next = hit && idx !== 10 ? moves[t.cursor] : null;
-      view.guide(next);
+    } else if (!next) {
       feedback(
-        next
-          ? instruction(next)
-          : idx === 10
-            ? 'Periksa warna keenam sisi sebelum memutar.'
-            : 'Putaran berbeda dari contoh. Coba urungkan atau ulangi latihan.',
-        !hit && idx !== 10 ? 'error' : '',
+        free
+          ? 'Susun keenam sisi sampai tiap sisi punya satu warna.'
+          : 'Gerakanmu berbeda. Tekan Urungkan untuk kembali ke contoh.',
       );
     }
   }
-  function turn(m) {
-    if (demo || done) return;
+  function turn(m, answer = false) {
+    if (demo || done || queue.busy) return;
+    const expected = progressOf(moves, t.moves.slice(0, t.cursor)).next,
+      undo = m === 'undo';
+    if (undo && !t.cursor) return;
+    if (!undo && (answer || lesson.goal === 'sequence') && m !== expected) {
+      feedback('Coba lagi, ya. ' + cue(expected).text);
+      view.reset();
+      view.guide(expected);
+      return;
+    }
     queue.queue(async (valid) => {
-      if (done) return;
-      const undo = m === 'undo';
-      if (undo && !t.cursor) return;
-      await view.spin(undo ? inverse(t.moves[t.cursor - 1]) : m, prefs.motion ? 295 / prefs.speed : 20);
+      view.guide();
+      await view.spin(undo ? inverse(t.moves[t.cursor - 1]) : m, prefs.motion ? 360 / prefs.speed : 20);
       if (!valid()) return;
       undo ? t.undo() : t.push(m);
       sound('turn');
       update();
     });
   }
+
   render();
   return {
     action(a, b) {
       if (demo) return demo.action(a, b);
+      if (a === 'answer') return turn(b.dataset.move, true);
       if (a === 'turn') turn(b.dataset.move);
       if (a === 'undo') turn(a);
       if (a === 'restart') render();
@@ -176,7 +204,7 @@ export function page(app, arg) {
           finish: 'Contoh selesai',
           back: 'Coba sendiri',
           auto: true,
-          onExit: render,
+          onExit: () => render(true),
         });
     },
     change: (e) => demo?.change(e),

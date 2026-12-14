@@ -43,7 +43,7 @@ export function page(app) {
         <p id="offline">Memeriksa kesiapan offline…</p>
         ${btn('install', 'Pasang aplikasi', 'Smartphone')}
         <small>Di iPhone atau iPad, gunakan menu Bagikan di Safari lalu Tambahkan ke Layar Utama. Di Android dan komputer, gunakan menu pemasangan peramban.</small>
-        <small>RubikPro 3D 1.0.0 · Three.js r170 · Cube.js 1.3.2</small>
+        <small>RubikPro 3D 1.1.0 · Three.js r170 · Cube.js 1.3.2</small>
       </section></div></div>`,
     );
     if (navigator.serviceWorker?.controller && 'caches' in window) {

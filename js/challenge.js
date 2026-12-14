@@ -1,3 +1,4 @@
+import { turnKeys } from './simple.js';
 import {
   main,
   head,
@@ -76,7 +77,7 @@ export function page(app, arg) {
       `<div class="between"><h2>Target latihan</h2><span class="badge">${data.challenges.includes(key) ? 'Tuntas' : '+50 XP'}</span></div>
       <p>${desc}</p>${orientation(state)}<div id="memory">${memorize ? `<div class="col">${tokens(mem)}${btn('ready', 'Sudah hafal', 'Check', 'primary')}</div>` : ''}</div>
       <div class="between"><b id="turnCount">0 gerakan</b><strong class="time" id="clock">${id === 4 ? '01:00.000' : '00:00.000'}</strong></div>
-      <div id="feedback"></div>${keyboard()}<div class="between">${btn('restart', 'Coba lagi', 'RotateCcw')}${speed()}</div>
+      <div id="feedback"></div>${turnKeys(keyboard())}<div class="between">${btn('restart', 'Coba lagi', 'RotateCcw')}${speed()}</div>
       <div id="prize"></div>`,
       link('tantangan', 'Semua misi', 'List'),
       'Tantangan',

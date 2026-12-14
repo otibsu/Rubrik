@@ -1,3 +1,4 @@
+import { readStep, stopReading, localVoice } from './voice.js';
 import { CubeView } from './cube-renderer.js';
 import { Sequencer } from './cube-animation.js';
 import { $, toast, showMenu, navigation, close, routeList, btn } from './ui.js';
@@ -63,6 +64,7 @@ async function navigate() {
   const seq = ++epoch;
   track();
   start = 0;
+  stopReading();
   current.destroy?.();
   current = {};
   queue.cancel();
@@ -110,7 +112,25 @@ document.addEventListener('click', async (e) => {
     return;
   }
   try {
+    if (act !== 'speak') stopReading();
     switch (act) {
+      case 'speak': {
+        const cue = target.closest('.simpleCue');
+        if (prefs.sound)
+          readStep(cue.querySelector('h2').innerText, prefs.volume, () =>
+            toast('Suara belum tersedia. Ikuti tanda panah pada Rubik.'),
+          );
+        break;
+      }
+      case 'sound':
+        prefs.sound = !prefs.sound;
+        save();
+        if ($('[data-pref=sound]')) $('[data-pref=sound]').checked = prefs.sound;
+        navigation(route);
+        if (prefs.sound) sound('turn');
+        const listen = $('.simpleCue .listen');
+        if (listen) listen.hidden = !prefs.sound;
+        break;
       case 'theme':
         prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark';
         applyTheme();
@@ -130,10 +150,22 @@ document.addEventListener('click', async (e) => {
       case 'expand':
         expand();
         break;
+      case 'reload-page':
+        current.hide?.();
+        location.reload();
+        break;
       case 'apply-update':
         if (waitingWorker) {
           current.hide?.();
           waitingWorker.postMessage('activate');
+          target.disabled = true;
+          target.textContent = 'Memperbarui…';
+          setTimeout(() => {
+            if (!target.isConnected) return;
+            target.disabled = false;
+            target.dataset.act = 'reload-page';
+            target.textContent = 'Muat ulang';
+          }, 5000);
         }
         break;
       default:
@@ -182,7 +214,10 @@ document.addEventListener('storagefail', () =>
 );
 document.addEventListener('visibilitychange', () => {
   track();
-  if (document.hidden) current.hide?.();
+  if (document.hidden) {
+    stopReading();
+    current.hide?.();
+  }
 });
 window.addEventListener('pagehide', (e) => {
   track();
@@ -233,4 +268,5 @@ if ('serviceWorker' in navigator) {
     })
     .catch(() => toast('Mode offline belum siap. Periksa koneksi lalu muat ulang.'));
 }
+localVoice(globalThis.speechSynthesis);
 navigate().catch(error);

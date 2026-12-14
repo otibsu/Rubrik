@@ -1,3 +1,4 @@
+import { turnKeys } from './simple.js';
 import { main, head, btn, icon, ico, workspace, $, keyboard, toggle, fmtTime, feedback } from './ui.js';
 import { prefs, data, record, save } from './storage.js';
 import { scramble } from './scramble.js';
@@ -39,19 +40,18 @@ export function page(app, arg) {
      <div class="between"><b>Urutan acakan</b>${icon('mix', 'Shuffle', 'Acakan baru', 'id="mix"')}</div><p class="sequence">${mix.moves.join(' ')}</p>
      <button class="pad col tight center" id="pad" data-act="tap"><strong class="time-big" id="clock">00:00.000</strong><span id="prompt">${virtual ? 'Ketuk untuk bersiap' : 'Ketuk atau tekan spasi untuk mulai'}</span></button>
      <div id="feedback"></div>
-     ${virtual ? keyboard() : ''}
+     ${virtual ? turnKeys(keyboard()) : ''}
      <div class="between">${toggle('inspection', 'Inspeksi 15 detik', prefs.inspection)}${btn('cancel', 'Batalkan', 'RotateCcw', 'ghost', 'disabled id="cancelTimer"')}</div>
      <small>${virtual ? 'Waktu berjalan saat putaran pertama dan berhenti ketika enam sisi selesai.' : 'Acak Rubik fisik sesuai urutan di atas. Ketuk angka atau tekan spasi untuk mulai dan berhenti.'}</small>
      </div>`;
     if (virtual) {
-      workspace('Timer speedcubing', controls, '', 'Virtual');
+      workspace('Timer Rubik', controls, '', 'Virtual');
       view.mount($('#viewport'), 'play', prefs);
       view.onTurn = turn;
       view.set(state);
     } else
       main(
-        head('Timer speedcubing') +
-          `<div class="panel" style="max-width:850px;margin:auto">${controls}</div>`,
+        head('Timer Rubik') + `<div class="panel" style="max-width:850px;margin:auto">${controls}</div>`,
       );
     $('.page').insertAdjacentHTML(
       'beforeend',

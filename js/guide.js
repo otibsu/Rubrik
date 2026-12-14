@@ -1,4 +1,5 @@
-import { $, ico, btn, icon, tokens, orientation, speed } from './ui.js';
+import { moveHint } from './simple.js';
+import { $, ico, btn, tokens, orientation, speed } from './ui.js';
 import { prefs } from './storage.js';
 import { move, inverse, instruction } from './cube-engine.js';
 import { sound } from './audio.js';
@@ -41,25 +42,23 @@ export function guide(
     view.guide(m);
     $('#status').textContent = done ? 'Selesai' : pos + 1 + ' / ' + moves.length + ' langkah';
     $('.stage').classList.toggle('win', done);
-    root.innerHTML = `<div class="between play-guide"><h2>${title}</h2>${speed()}</div>
-      ${orientation(start)}
-      <div class="between small"><b>${pos} dari ${moves.length} selesai · ${pct}%</b><span class="muted" id="estimate"></span></div>
-      <progress max="${moves.length}" value="${pos}"></progress>
-      ${
-        done
-          ? `<div class="feedback success flash"><h3 class="inline">${ico('CircleCheck')}${finish}</h3></div>`
-          : `<div class="inline"><b class="bigstep">${m}</b><div><small>Langkah ${pos + 1}</small><div class="small">${instruction(m)}</div></div></div>`
-      }
-      <div class="steps">
-        ${icon('rewind', 'SkipBack', 'Kembali ke awal', !pos ? 'disabled' : '')}
-        ${icon('prev', 'StepBack', 'Langkah sebelumnya', !pos ? 'disabled' : '')}
-        ${btn('auto', playing ? 'Jeda' : done ? 'Putar ulang' : 'Otomatis', playing ? 'Pause' : 'Play', 'primary')}
-        ${icon('next', 'StepForward', 'Langkah berikutnya', done ? 'disabled' : '')}
-        ${icon('repeat', 'Repeat', 'Ulangi langkah terakhir', pos ? '' : 'disabled')}
-      </div>
-      <div class="grid2 tight">${btn('back', back, 'X')}${btn(done ? 'rewind' : 'next', done ? 'Dari awal' : 'Langkah berikutnya', done ? 'RotateCcw' : 'StepForward')}</div>
-      ${done ? '' : `<small>Ikuti setiap putaran dari sisi yang disebutkan. Pilih satu notasi untuk meninjau posisi sebelum putaran itu.</small>`}
-      ${tokens(moves, pos, true)}`;
+    const expanded = !!root.querySelector('#guideMore[open]');
+    root.innerHTML = `<div class="between play-guide"><b>${done ? title : 'Langkah ' + (pos + 1) + ' dari ' + moves.length}</b><span class="muted small" id="estimate"></span></div>
+    <progress max="${moves.length}" value="${pos}" aria-label="${pct}% selesai"></progress>
+    ${
+      done
+        ? `<div class="reward"><img alt="" src="./assets/icons/star.webp"><div><h2>${finish}</h2><p>${moves.length} langkah selesai</p></div></div>`
+        : moveHint(m, frames[pos]) + orientation(frames[pos])
+    }
+    ${done ? btn('back', back, 'CircleCheck', 'primary full') : playing ? btn('auto', 'Jeda', 'Pause', 'primary full') : btn('next', 'Langkah berikutnya', 'StepForward', 'primary full')}
+    <div class="grid2 tight">${btn('prev', 'Sebelumnya', 'StepBack', '', pos ? '' : 'disabled')}${playing ? btn('repeat', 'Ulangi', 'Repeat', '', pos ? '' : 'disabled') : btn('auto', done ? 'Putar ulang' : 'Otomatis', 'Play')}</div>
+    <details id="guideMore" class="fold" ${expanded ? 'open' : ''}><summary>Kecepatan dan notasi · ${pct}%</summary>
+    <div class="col"><div class="between"><label for="speed">Kecepatan</label>${speed()}</div>
+    ${done ? '' : `<p>${instruction(m)}</p>`}
+    <div class="grid2 tight">${btn('rewind', 'Dari awal', 'SkipBack', '', !pos ? 'disabled' : '')}${btn('repeat', 'Ulangi langkah', 'Repeat', '', pos ? '' : 'disabled')}</div>
+    <small>Ketuk satu gerakan untuk kembali ke awal gerakan itu.</small>${tokens(moves, pos, true)}</div></details>
+    ${done ? '' : btn('back', back, 'X', 'ghost')}`;
+
     estimate();
     if (done && !reported) {
       reported = true;
