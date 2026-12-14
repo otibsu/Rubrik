@@ -1,0 +1,62 @@
+@font-face {
+  font-family: Jakarta;
+  src: url(../assets/fonts/jakarta.woff2) format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --bg: #080e1e;
+  --bar: #090f20;
+  --ink: #f5f8ff;
+  --sub: #a3afc8;
+  --soft: #8898b7;
+  --surface: #10192e;
+  --inset: #0b1326;
+  --hover: #1a2945;
+  --edge: #22304b;
+  --faint: #ffffff0d;
+  --accent: #65a1ff;
+  --blue: #367bff;
+  --primary: #286afb;
+  --green: #48daba;
+  --red: #ff8a9c;
+  --gold: #ffc15e;
+  --tint: rgba(53, 123, 255, 0.13);
+  --shadow: 0 16px 42px #03081333;
+  --glow: #1c4bba52;
+  --hero2: #2576ff;
+  --hero1: #67afff;
+  --gap: clamp(18px, 2vw, 30px);
+  --max: 1224px;
+  --head: 82px;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f7fd;
+  --bar: #fff;
+  --ink: #0e1b38;
+  --sub: #435572;
+  --soft: #5d6d87;
+  --surface: white;
+  --inset: #eff4fc;
+  --hover: #e6eefb;
+  --edge: #d8e2f1;
+  --faint: #1123490e;
+  --accent: #175ddb;
+  --blue: #3779ff;
+  --green: #007b64;
+  --red: #bd2247;
+  --gold: #a35a00;
+  --shadow: 0 14px 34px #2039620c;
+  --glow: #739cff40;
+  --hero2: #1745e0;
+  --hero1: #3585ff;
+}
+:root[data-motion='off'] *,
+:root[data-motion='off'] *::before,
+:root[data-motion='off'] *::after {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
+}
